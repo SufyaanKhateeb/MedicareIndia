@@ -4,9 +4,9 @@ Research date: **5 December 2026**. The curated directory is defined in
 `medicare/shared/catalog.ts`. Each record exposes a primary-source link, source
 label and `checkedAt` date in the application.
 
-The directory contains 8 hospital listings, 6 clinician profiles, 6 care topics,
+The directory contains 76 hospital listings, 6 clinician profiles, 6 care topics,
 7 accommodation listings and 5 travel resources. This is a selected starting
-catalogue, not a comprehensive national register or a provider ranking.
+catalogue, not a comprehensive national register or a provider ranking. Hospital coverage now spans 34 destinations, 20 states/territories and 21 provider groups. The additional 68 records and their evidence are documented in [HOSPITAL-SOURCES.md](HOSPITAL-SOURCES.md) and [HOSPITAL-SOURCES.json](HOSPITAL-SOURCES.json). Comparable directory research is recorded in [CATALOGUE-RESEARCH.md](CATALOGUE-RESEARCH.md).
 
 ## How the records were researched
 

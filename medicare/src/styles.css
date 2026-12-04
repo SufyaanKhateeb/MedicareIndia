@@ -2617,3 +2617,231 @@ footer {
     top: 68%;
   }
 }
+
+/* The map, labels and note share normal layout; the southern coast is never under a card. */
+.destination-map.hero-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 18px 14px;
+  min-height: 0;
+  isolation: isolate;
+  border-radius: 140px 140px 18px 18px;
+}
+.destination-map .art-grid {
+  z-index: -1;
+  pointer-events: none;
+}
+.destination-map .map-label {
+  position: static;
+  inset: auto;
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  margin: 5px 0 8px;
+  width: auto;
+  line-height: 1.6;
+  text-align: center;
+}
+.destination-map .india-map {
+  position: static;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 500/430;
+  max-height: 390px;
+  flex: 1 0 auto;
+  overflow: visible;
+  filter: none;
+}
+.india-outline {
+  fill: #9dbfa6;
+  stroke: #7ea68c;
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.destination-halo {
+  fill: #fff;
+  fill-opacity: 0.9;
+}
+.destination-dot {
+  fill: #cf6954;
+  stroke: white;
+  stroke-width: 1.5;
+}
+.destination-link text {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  fill: #254d3e;
+  paint-order: stroke;
+  stroke: #eff5ec;
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.destination-link:hover text,
+.destination-link:focus-visible text {
+  fill: #9a4837;
+}
+.destination-link:focus-visible {
+  outline: none;
+}
+.destination-link:focus-visible .destination-halo {
+  stroke: #a9533f;
+  stroke-width: 3;
+}
+.destination-map .care-note {
+  position: static;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  margin: 4px 0 10px;
+  padding: 14px;
+  box-shadow: 0 6px 22px #254c330a;
+  flex-shrink: 0;
+}
+.destination-map .schematic {
+  position: static;
+  inset: auto;
+  font-size: 0.625rem;
+  line-height: 1.5;
+  width: auto;
+}
+@media (max-width: 900px) {
+  .destination-map.hero-art {
+    padding: 28px 12px 12px;
+    border-radius: 100px 100px 15px 15px;
+  }
+  .destination-map .map-label {
+    font-size: 0.5625rem;
+  }
+  .destination-map .care-note {
+    padding: 10px;
+  }
+  .destination-map .india-map {
+    max-height: 350px;
+  }
+}
+@media (max-width: 720px) {
+  .destination-map.hero-art {
+    padding: 28px 15px 13px;
+    max-width: 520px;
+  }
+  .destination-map .india-map {
+    max-height: 400px;
+  }
+  .destination-map .map-label {
+    font-size: 0.625rem;
+  }
+  .destination-map .care-note {
+    padding: 13px;
+  }
+  .destination-map .care-note strong {
+    font-size: 0.875rem;
+  }
+  .destination-map .care-note div > span {
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 370px) {
+  .destination-map.hero-art {
+    padding: 23px 8px 12px;
+  }
+  .destination-map .map-label {
+    font-size: 0.5rem;
+  }
+  .destination-map .care-note {
+    gap: 8px;
+    padding: 10px;
+  }
+  .destination-map .care-note strong {
+    font-size: 0.75rem;
+  }
+  .destination-map .care-note div > span {
+    font-size: 0.625rem;
+  }
+}
+.hospital-toolbar {
+  flex-wrap: wrap;
+}
+.hospital-toolbar .input-icon {
+  flex: 1 1 340px;
+}
+.hospital-toolbar > .select-wrap {
+  flex: 1 1 180px;
+}
+.page-intro .catalogue-coverage {
+  font-size: 0.875rem;
+  color: #41644d;
+  margin-top: 18px;
+}
+.card .hospital-network,
+.hospital-network {
+  font-size: 0.75rem;
+  color: #69816b;
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  margin: 32px 0;
+  color: #56705c;
+  font-size: 0.875rem;
+}
+.pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.page-button {
+  min-width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid #c6d7c2;
+  background: white;
+  color: #43664c;
+  font-size: 0.875rem;
+}
+.page-button.current {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+.pagination button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+@media (max-width: 720px) {
+  .hospital-toolbar .input-icon {
+    flex-basis: 100%;
+  }
+  .hospital-toolbar > .select-wrap {
+    flex-basis: calc(50% - 5px);
+  }
+  .pagination {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+  .pagination > div {
+    gap: 6px;
+  }
+  .pagination .button {
+    padding: 10px 13px;
+    font-size: 0.8125rem;
+  }
+  .page-button {
+    min-width: 30px;
+    height: 34px;
+    font-size: 0.8125rem;
+  }
+  .card .hospital-network {
+    font-size: 0.8125rem;
+  }
+}

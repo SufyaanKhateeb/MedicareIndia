@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import {
   Link,
   NavLink,
@@ -16,7 +16,6 @@ import {
   Check,
   ChevronDown,
   Globe2,
-  HeartPulse,
   House,
   MapPin,
   Menu,
@@ -38,6 +37,8 @@ import {
   resources,
   cities,
   specialties,
+  hospitalGroups,
+  states,
   type Hospital,
 } from "../shared/catalog";
 import { Provider } from "./state";
@@ -53,8 +54,14 @@ import {
   SourceLink,
   Tags,
 } from "./ui";
-import { Journey } from "./Journey";
-import { Account } from "./Account";
+import { searchHospitals, directoryPage } from "../shared/hospital-search";
+import { DestinationMap } from "./DestinationMap";
+const Journey = lazy(() =>
+  import("./Journey").then((module) => ({ default: module.Journey })),
+);
+const Account = lazy(() =>
+  import("./Account").then((module) => ({ default: module.Account })),
+);
 
 const nav = [
   ["/hospitals", "Hospitals"],
@@ -171,24 +178,38 @@ function Layout() {
         </div>
       </header>
       <main id="main">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/hospitals" element={<Directory kind="hospitals" />} />
-          <Route path="/doctors" element={<Directory kind="doctors" />} />
-          <Route path="/treatments" element={<Directory kind="treatments" />} />
-          <Route path="/stays" element={<Directory kind="stays" />} />
-          <Route path="/resources" element={<Resources />} />
-          <Route path="/hospitals/:id" element={<Detail kind="hospital" />} />
-          <Route path="/doctors/:id" element={<Detail kind="doctor" />} />
-          <Route path="/treatments/:id" element={<Detail kind="treatment" />} />
-          <Route path="/resources/:id" element={<ResourceDetail />} />
-          <Route path="/journey" element={<Journey />} />
-          <Route path="/saved" element={<Saved />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense
+          fallback={
+            <section className="section" role="status">
+              Loading your page…
+            </section>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/hospitals" element={<Directory kind="hospitals" />} />
+            <Route path="/doctors" element={<Directory kind="doctors" />} />
+            <Route
+              path="/treatments"
+              element={<Directory kind="treatments" />}
+            />
+            <Route path="/stays" element={<Directory kind="stays" />} />
+            <Route path="/resources" element={<Resources />} />
+            <Route path="/hospitals/:id" element={<Detail kind="hospital" />} />
+            <Route path="/doctors/:id" element={<Detail kind="doctor" />} />
+            <Route
+              path="/treatments/:id"
+              element={<Detail kind="treatment" />}
+            />
+            <Route path="/resources/:id" element={<ResourceDetail />} />
+            <Route path="/journey" element={<Journey />} />
+            <Route path="/saved" element={<Saved />} />
+            <Route path="/account" element={<Account />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <footer>
         <div className="footer-top">
@@ -306,66 +327,7 @@ function Home() {
             </span>
           </div>
         </div>
-        <div
-          className="hero-art"
-          aria-label="Explore medical travel destinations across India"
-        >
-          <div className="art-grid" />
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-          <div className="map-label">
-            <Globe2 size={15} /> A LITTLE CLARITY GOES A LONG WAY
-          </div>
-          <svg className="india-map" viewBox="0 0 350 400" aria-hidden="true">
-            <path
-              d="m95 20 23 5 12-12 19 10 18 5 0 22 15 17 15 3 5 23 20 11 20 8 20-3 13 13 26-8 27-27 12 7-4 23-26 17-18 19-29 3-7 21-22 21-15 41-18 31-9 28-17 23-10 30-13 35-11-13-8-31-11-27-13-28-14-27-4-31-24-27-10-25-19 1-10-16-4-19 19 2 20-14 18-5 13-19-10-17 5-18-14-21-12-13 1-23z"
-              fill="currentColor"
-            />
-            <path
-              d="m104 78 61 69-37 135 37 30M165 147l-74 62M165 147l56 27"
-              fill="none"
-              stroke="#b4d9bd"
-              strokeWidth="1.3"
-              strokeDasharray="4 5"
-            />
-          </svg>
-          <Link to="/hospitals?city=Gurugram" className="map-pin pin-delhi">
-            <span />
-            Delhi NCR
-          </Link>
-          <Link to="/hospitals?city=Mumbai" className="map-pin pin-mumbai">
-            <span />
-            Mumbai
-          </Link>
-          <Link
-            to="/hospitals?city=Hyderabad"
-            className="map-pin pin-hyderabad"
-          >
-            <span />
-            Hyderabad
-          </Link>
-          <Link
-            to="/hospitals?city=Bengaluru"
-            className="map-pin pin-bangalore"
-          >
-            <span />
-            Bengaluru
-          </Link>
-          <Link to="/hospitals?city=Chennai" className="map-pin pin-chennai">
-            <span />
-            Chennai
-          </Link>
-          <div className="care-note">
-            <span className="care-icon">
-              <HeartPulse size={24} />
-            </span>
-            <div>
-              <strong>A more considered journey</strong>
-              <span>From the first question to the flight home.</span>
-            </div>
-          </div>
-          <span className="schematic">Illustrative destination map</span>
-        </div>
+        <DestinationMap />
       </section>
       <section className="search-section">
         <form className="care-search" onSubmit={search}>
@@ -545,10 +507,17 @@ export function HospitalCard({ h }: { h: Hospital }) {
       </div>
       <div className="card-body">
         <Location city={h.city} area={h.area} />
+        <p className="hospital-network">
+          {h.hospitalGroup} · {h.state}
+        </p>
         <h3>
           <Link to={"/hospitals/" + h.id}>{h.name}</Link>
         </h3>
-        <Tags items={h.specialties.slice(0, 3)} />
+        {h.specialties.length ? (
+          <Tags items={h.specialties.slice(0, 3)} />
+        ) : (
+          <p className="hint">Department details: confirm with the hospital.</p>
+        )}
         <p>{h.summary}</p>
         <SourceLink source={h.source} />
         <div className="card-actions">
@@ -577,9 +546,12 @@ function Directory({
   const query = params.get("q") || "",
     city = params.get("city") || "",
     specialty = params.get("specialty") || "",
-    sort = params.get("sort") || "default";
+    sort = params.get("sort") || "default",
+    group = params.get("group") || "",
+    state = params.get("state") || "";
   const update = (key: string, value: string) => {
     const p = new URLSearchParams(params);
+    p.delete("page");
     if (value) p.set(key, value);
     else p.delete(key);
     setParams(p, { replace: true });
@@ -588,7 +560,7 @@ function Directory({
     hospitals: {
       eyebrow: "FIND YOUR PLACE OF CARE",
       title: "A considered choice starts here.",
-      text: "Explore hospital profiles, compare services and connect with international patient teams.",
+      text: "Explore hospital profiles, compare care areas and reach official patient information.",
     },
     doctors: {
       eyebrow: "MEET YOUR CARE TEAM",
@@ -615,46 +587,90 @@ function Directory({
         : kind === "treatments"
           ? treatments
           : stays;
-  const filtered = all
-    .filter((item) => {
-      const h =
-        "hospitalId" in item
-          ? hospitals.find((h) => h.id === item.hospitalId)
-          : undefined;
-      const itemCity = "city" in item ? item.city : h?.city;
-      const specs =
-        "specialties" in item
-          ? item.specialties
-          : "specialty" in item
-            ? [item.specialty]
-            : [];
-      return (
-        (!query ||
-          [
-            item.name,
-            "summary" in item ? item.summary : "",
-            "title" in item ? item.title : "",
-            h?.name || "",
-            itemCity || "",
-            ...specs,
+  const filtered =
+    kind === "hospitals"
+      ? searchHospitals(hospitals, {
+          query,
+          city,
+          specialty,
+          group,
+          state,
+          sort,
+        })
+      : all
+          .filter((item) => {
+            const h =
+              "hospitalId" in item
+                ? hospitals.find((h) => h.id === item.hospitalId)
+                : undefined;
+            const itemCity = "city" in item ? item.city : h?.city;
+            const specs =
+              "specialties" in item
+                ? item.specialties
+                : "specialty" in item
+                  ? [item.specialty]
+                  : [];
+            return (
+              (!query ||
+                [
+                  item.name,
+                  "summary" in item ? item.summary : "",
+                  "title" in item ? item.title : "",
+                  h?.name || "",
+                  itemCity || "",
+                  ...specs,
+                ]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(query.toLowerCase())) &&
+              (!city || itemCity === city) &&
+              (!specialty || specs.includes(specialty))
+            );
+          })
+          .sort((a, b) => (sort === "az" ? a.name.localeCompare(b.name) : 0));
+  const pagination = directoryPage(filtered.length, params.get("page"));
+  const visibleHospitals = filtered.slice(pagination.start, pagination.end);
+  function goToPage(page: number) {
+    const next = new URLSearchParams(params);
+    if (page === 1) next.delete("page");
+    else next.set("page", String(page));
+    setParams(next);
+    document.querySelector(".directory")?.scrollIntoView({ block: "start" });
+  }
+  const availableCities =
+    kind === "hospitals"
+      ? cities
+      : kind === "doctors"
+        ? [
+            ...new Set(
+              doctors.map(
+                (d) => hospitals.find((h) => h.id === d.hospitalId)?.city || "",
+              ),
+            ),
           ]
-            .join(" ")
-            .toLowerCase()
-            .includes(query.toLowerCase())) &&
-        (!city || itemCity === city) &&
-        (!specialty || specs.includes(specialty))
-      );
-    })
-    .sort((a, b) => (sort === "az" ? a.name.localeCompare(b.name) : 0));
+            .filter(Boolean)
+            .sort()
+        : [...new Set(stays.map((s) => s.city))].sort();
   return (
     <>
       <section className="page-intro">
         <div className="eyebrow">{config.eyebrow}</div>
         <h1>{config.title}</h1>
         <p>{config.text}</p>
+        {kind === "hospitals" && (
+          <p className="catalogue-coverage">
+            {hospitals.length} hospitals · {cities.length} destinations ·{" "}
+            {hospitalGroups.length} hospital groups
+          </p>
+        )}
       </section>
       <section className="section directory">
-        <div className="directory-toolbar">
+        <div
+          className={
+            "directory-toolbar " +
+            (kind === "hospitals" ? "hospital-toolbar" : "")
+          }
+        >
           <div className="input-icon">
             <Search size={18} />
             <input
@@ -673,7 +689,7 @@ function Directory({
                 onChange={(e) => update("city", e.target.value)}
               >
                 <option value="">All destinations</option>
-                {cities.map((c) => (
+                {availableCities.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
@@ -694,6 +710,36 @@ function Directory({
               </select>
               <ChevronDown size={16} />
             </div>
+          )}
+          {kind === "hospitals" && (
+            <>
+              <div className="select-wrap">
+                <select
+                  aria-label="Filter by hospital group"
+                  value={group}
+                  onChange={(e) => update("group", e.target.value)}
+                >
+                  <option value="">All hospital groups</option>
+                  {hospitalGroups.map((g) => (
+                    <option key={g}>{g}</option>
+                  ))}
+                </select>
+                <ChevronDown size={16} />
+              </div>
+              <div className="select-wrap">
+                <select
+                  aria-label="Filter by state"
+                  value={state}
+                  onChange={(e) => update("state", e.target.value)}
+                >
+                  <option value="">All states & territories</option>
+                  {states.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+                <ChevronDown size={16} />
+              </div>
+            </>
           )}
           <div className="select-wrap">
             <SlidersHorizontal size={16} />
@@ -735,7 +781,7 @@ function Directory({
         ) : (
           <div className="cards three">
             {kind === "hospitals"
-              ? filtered.map((item) => (
+              ? visibleHospitals.map((item) => (
                   <HospitalCard key={item.id} h={item as Hospital} />
                 ))
               : kind === "doctors"
@@ -846,6 +892,46 @@ function Directory({
                       ))}
           </div>
         )}
+        {kind === "hospitals" && filtered.length > 0 && (
+          <nav className="pagination" aria-label="Hospital result pages">
+            <span>
+              Showing {pagination.start + 1}–{pagination.end} of{" "}
+              {filtered.length} hospitals
+            </span>
+            <div>
+              <button
+                className="button secondary small"
+                disabled={pagination.page === 1}
+                onClick={() => goToPage(pagination.page - 1)}
+              >
+                Previous
+              </button>
+              {Array.from({ length: pagination.pages }, (_, i) => i + 1).map(
+                (page) => (
+                  <button
+                    className={
+                      "page-button " +
+                      (pagination.page === page ? "current" : "")
+                    }
+                    key={page}
+                    onClick={() => goToPage(page)}
+                    aria-label={"Page " + page}
+                    aria-current={pagination.page === page ? "page" : undefined}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+              <button
+                className="button secondary small"
+                disabled={pagination.page === pagination.pages}
+                onClick={() => goToPage(pagination.page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </nav>
+        )}
         <p className="directory-disclosure">
           {kind === "treatments"
             ? "These are research guides, not personalized treatment plans. Your clinician determines suitability, treatment and recovery timelines."
@@ -895,6 +981,11 @@ function Detail({ kind }: { kind: "hospital" | "doctor" | "treatment" }) {
                 : "TREATMENT RESEARCH"}
           </div>
           <h1>{item.name}</h1>
+          {hospital && (
+            <p className="hospital-network">
+              {hospital.hospitalGroup} · {hospital.state}
+            </p>
+          )}
           {hospital && <Location city={hospital.city} area={hospital.area} />}
           <div className="detail-description">
             {"summary" in item ? (
@@ -905,9 +996,19 @@ function Detail({ kind }: { kind: "hospital" | "doctor" | "treatment" }) {
           </div>
           {"specialties" in item && <Tags items={item.specialties} />}
           <SourceLink source={item.source} full />
+          {hospital?.verificationBasis === "official-network" && (
+            <p className="hint">
+              Listed in the provider’s official network directory. Confirm the
+              specific campus, department and services directly.
+            </p>
+          )}
           {kind === "hospital" && (
             <>
-              <h2>Services to explore</h2>
+              <h2>
+                {(item as Hospital).services.length
+                  ? "Services to explore"
+                  : "Ask the hospital directly"}
+              </h2>
               <div className="services-list">
                 {(item as Hospital).services.map((s) => (
                   <Feature key={s}>{s}</Feature>

@@ -2,6 +2,41 @@
 
 Verified locally on **5 December 2026**, using Node 22.19.0 and npm 10.9.3.
 
+## Catalogue expansion checks
+
+Follow-up catalogue update: **76 hospitals, 34 destinations, 20 states/territories
+and 21 hospital groups**. Source ledgers and comparable-directory research are
+in `HOSPITAL-SOURCES.md`, `HOSPITAL-SOURCES.json` and `CATALOGUE-RESEARCH.md`.
+
+The expanded application passes lint, strict typecheck, formatting, production
+build and **14 behavior/HTTP tests**. The route smoke test now checks **104
+application routes**, four missing routes, protected APIs, health, CSP and emitted
+assets. Search regression coverage includes city aliases, multiple query words,
+combined specialty/group/state filters, sorting and invalid/stale page numbers.
+Catalogue integrity includes unique IDs, source links, state/group metadata and
+hospital IDs that fit the persisted plan-reference schema.
+
+Browser verification confirmed 12 cards per result page, next-page navigation,
+reset to page 1 after changing filters, the Aster group plus Kerala yielding two
+results, “heart Bangalore” matching relevant Bengaluru records, a map destination
+link opening the matching city filter, and a newly added Narayana hospital
+opening a profile and preselecting its hospital/city in the journey planner.
+A fresh production browser session logged no errors or warnings.
+
+## India destination map checks
+
+Replaced the procedural silhouette with the Natural Earth India MultiPolygon
+and projected destination markers. Source/license and regeneration instructions
+are in `MAP-SOURCE.md`. Checked the reported **628×828** viewport, **390×844**
+mobile and **1440×1000** desktop. Screenshot inspection showed the full outline,
+southern tip and island groups. DOM bounds confirmed the outline stays inside
+the SVG and the bottom card starts below the map, with no page-width overflow.
+Keyboard-accessible SVG destination links remain exposed in the accessibility
+snapshot. Temporary browser viewport overrides were reset after testing.
+
+The earlier rebuild verification below remains a historical record; the current
+catalogue count and current test/route totals are those above.
+
 ## Automated checks
 
 - `npm run lint`: passed.

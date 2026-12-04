@@ -16,7 +16,7 @@ Open **http://localhost:4173**. SQLite is created automatically in `medicare/dat
 
 ## What works
 
-- Public hospital, specialist, treatment and accommodation directories with keyword, destination and specialty filters, sorting and shareable filter URLs.
+- Public hospital, specialist, treatment and accommodation directories with keyword, destination, specialty, hospital-group and state filters, sorting, pagination and shareable filter URLs.
 - Hospital and specialist profiles, treatment consultation questions, and official provider enquiry links.
 - Side-by-side comparison of up to three hospitals.
 - Account registration, sign-in and sign-out; salted scrypt password hashes; hashed, expiring, revocable server-side sessions in HttpOnly cookies.
@@ -28,7 +28,7 @@ Open **http://localhost:4173**. SQLite is created automatically in `medicare/dat
 
 ## Data
 
-The initial catalogue includes **8 hospitals, 6 clinicians, 6 care topics, 7 stays and 5 travel resources** across seven destination filters. Records were researched on **5 December 2026**, link to primary sources and show their check date. See [data sources and limitations](docs/DATA-SOURCES.md).
+The initial catalogue includes **76 hospitals, 6 clinicians, 6 care topics, 7 stays and 5 travel resources** across 34 destination filters, 20 states/territories and 21 hospital groups. Records were researched on **5 December 2026**, link to primary sources and show their check date. See [data sources and limitations](docs/DATA-SOURCES.md), the [expanded source ledger](docs/HOSPITAL-SOURCES.md) and [catalogue references](docs/CATALOGUE-RESEARCH.md).
 
 Hospital and property sources include Apollo, Medanta, Manipal, Accor and Ascott. Travel resources include Government of India and CDC guidance. There are no invented ratings, testimonials, prices, availability, outcomes, accreditation claims or provider partnerships. Lists are selected examples, not a comprehensive national register. The named clinician coverage initially concentrates on Gurugram and Bengaluru.
 

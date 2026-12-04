@@ -18,6 +18,7 @@ import {
   treatments,
   resources,
 } from "../shared/catalog.ts";
+import { searchHospitals, directoryPage } from "../shared/hospital-search.ts";
 
 test("budget uses actual nights, one accommodation unit and an explicit contingency", () => {
   const p = emptyPlan();
@@ -64,8 +65,68 @@ test("catalog records have traceable sources, unique IDs and valid references", 
       assert.match(r.source.checkedAt, /^\d{4}-\d{2}-\d{2}$/);
     }
   }
+  for (const h of hospitals) {
+    assert.ok(h.id.length <= 80, "Hospital IDs must fit saved plan references");
+    assert.ok(h.state.trim() && h.hospitalGroup.trim());
+  }
   for (const d of doctors)
     assert.ok(hospitals.some((h) => h.id === d.hospitalId));
+});
+test("hospital search handles city aliases, combined filters, words and stable sorting", () => {
+  assert.deepEqual(
+    searchHospitals(hospitals, { query: "  APOLLO  bangalore " }).map(
+      (h) => h.id,
+    ),
+    ["apollo-bengaluru"],
+  );
+  assert.ok(
+    searchHospitals(hospitals, {
+      city: "Gurgaon",
+      specialty: "Cardiology",
+    }).some((h) => h.id === "medanta-gurugram"),
+  );
+  assert.ok(
+    searchHospitals(hospitals, {
+      query: "heart Delhi",
+      group: "Apollo Hospitals",
+      state: "Delhi",
+    }).some((h) => h.id === "apollo-delhi"),
+  );
+  assert.equal(
+    searchHospitals(hospitals, { city: "Bengaluru", state: "Haryana" }).length,
+    0,
+  );
+  assert.equal(
+    searchHospitals(hospitals, { query: "unlisted-provider-xyz" }).length,
+    0,
+  );
+  const sorted = searchHospitals(hospitals, { sort: "az" }).map((h) => h.name);
+  assert.deepEqual(
+    sorted,
+    [...sorted].sort((a, b) => a.localeCompare(b)),
+  );
+});
+test("directory pagination handles empty results and clamps stale or invalid page numbers", () => {
+  assert.deepEqual(directoryPage(65, "2"), {
+    page: 2,
+    pages: 6,
+    start: 12,
+    end: 24,
+  });
+  assert.deepEqual(directoryPage(13, "99"), {
+    page: 2,
+    pages: 2,
+    start: 12,
+    end: 13,
+  });
+  assert.deepEqual(directoryPage(0, "4"), {
+    page: 1,
+    pages: 1,
+    start: 0,
+    end: 0,
+  });
+  for (const invalid of [null, "x", "0", "-2", "1.5"])
+    assert.equal(directoryPage(65, invalid).page, 1);
 });
 test("accounts, sessions, private data and plan persistence", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "medicare-test-"));
@@ -117,7 +178,10 @@ test("accounts, sessions, private data and plan persistence", async (t) => {
     await t.test(
       "directory is public; saved data requires authentication",
       async () => {
-        assert.equal((await request("/catalog")).data.hospitals.length, 8);
+        assert.equal(
+          (await request("/catalog")).data.hospitals.length,
+          hospitals.length,
+        );
         assert.equal((await request("/plans")).res.status, 401);
         assert.equal((await request("/favorites")).res.status, 401);
         assert.equal((await request("/auth/me")).data.user, null);

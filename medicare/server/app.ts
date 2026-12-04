@@ -23,6 +23,8 @@ import {
   resources,
   cities,
   specialties,
+  hospitalGroups,
+  states,
 } from "../shared/catalog.ts";
 import { planSchema, type PlanInput } from "../shared/plans.ts";
 const derive = promisify(scrypt);
@@ -251,6 +253,8 @@ export function createApp(
       resources,
       cities,
       specialties,
+      hospitalGroups,
+      states,
     }),
   );
   app.get("/api/health", (_req, res) => {

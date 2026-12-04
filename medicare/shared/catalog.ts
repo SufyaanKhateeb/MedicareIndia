@@ -1,3 +1,4 @@
+import { expandedHospitals } from "./hospitals";
 /** Curated public directory. These are research records, not provider partnerships. */
 export interface Source {
   url: string;
@@ -5,6 +6,10 @@ export interface Source {
   checkedAt: string;
 }
 export interface Hospital {
+  hospitalGroup: string;
+  state: string;
+  aliases?: string[];
+  verificationBasis?: "facility-page" | "official-network";
   id: string;
   name: string;
   city: string;
@@ -68,9 +73,12 @@ const apolloServices = [
   "Travel planning assistance",
 ];
 
-export const hospitals: Hospital[] = [
+const initialHospitals: Hospital[] = [
   {
     id: "apollo-delhi",
+    hospitalGroup: "Apollo Hospitals",
+    state: "Delhi",
+    verificationBasis: "facility-page",
     name: "Indraprastha Apollo Hospitals",
     city: "Delhi",
     area: "New Delhi",
@@ -91,6 +99,9 @@ export const hospitals: Hospital[] = [
   },
   {
     id: "medanta-gurugram",
+    hospitalGroup: "Medanta",
+    state: "Haryana",
+    verificationBasis: "facility-page",
     name: "Medanta – The Medicity",
     city: "Gurugram",
     area: "Sector 38",
@@ -120,6 +131,9 @@ export const hospitals: Hospital[] = [
   },
   {
     id: "manipal-bengaluru",
+    hospitalGroup: "Manipal Hospitals",
+    state: "Karnataka",
+    verificationBasis: "facility-page",
     name: "Manipal Hospital, Old Airport Road",
     city: "Bengaluru",
     area: "Old Airport Road",
@@ -139,6 +153,9 @@ export const hospitals: Hospital[] = [
   },
   {
     id: "apollo-chennai",
+    hospitalGroup: "Apollo Hospitals",
+    state: "Tamil Nadu",
+    verificationBasis: "official-network",
     name: "Apollo Hospitals, Chennai",
     city: "Chennai",
     area: "Multiple Chennai locations",
@@ -152,6 +169,9 @@ export const hospitals: Hospital[] = [
   },
   {
     id: "apollo-bengaluru",
+    hospitalGroup: "Apollo Hospitals",
+    state: "Karnataka",
+    verificationBasis: "facility-page",
     name: "Apollo Hospitals, Bengaluru",
     city: "Bengaluru",
     area: "Bengaluru",
@@ -175,6 +195,9 @@ export const hospitals: Hospital[] = [
   },
   {
     id: "apollo-hyderabad",
+    hospitalGroup: "Apollo Hospitals",
+    state: "Telangana",
+    verificationBasis: "facility-page",
     name: "Apollo Hospitals, Jubilee Hills",
     city: "Hyderabad",
     area: "Jubilee Hills",
@@ -197,6 +220,9 @@ export const hospitals: Hospital[] = [
   },
   {
     id: "apollo-mumbai",
+    hospitalGroup: "Apollo Hospitals",
+    state: "Maharashtra",
+    verificationBasis: "facility-page",
     name: "Apollo Hospitals, Navi Mumbai",
     city: "Mumbai",
     area: "Navi Mumbai · Mumbai metropolitan area",
@@ -220,6 +246,9 @@ export const hospitals: Hospital[] = [
   },
   {
     id: "apollo-ahmedabad",
+    hospitalGroup: "Apollo Hospitals",
+    state: "Gujarat",
+    verificationBasis: "facility-page",
     name: "Apollo Hospitals, Ahmedabad",
     city: "Ahmedabad",
     area: "Ahmedabad",
@@ -241,6 +270,15 @@ export const hospitals: Hospital[] = [
     image: `${apolloImage}apollo-home-ahmedabad.jpg`,
   },
 ];
+
+export const hospitals: Hospital[] = [
+  ...initialHospitals,
+  ...expandedHospitals,
+];
+export const hospitalGroups = [
+  ...new Set(hospitals.map((h) => h.hospitalGroup)),
+].sort();
+export const states = [...new Set(hospitals.map((h) => h.state))].sort();
 
 export const doctors: Doctor[] = [
   {

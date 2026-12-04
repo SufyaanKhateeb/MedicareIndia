@@ -340,7 +340,7 @@ export function Journey() {
                 target="_blank"
                 rel="noreferrer"
               >
-                Open {hospital.name} international patient desk
+                Open {hospital.name} official patient information
               </a>
             )}
           </section>

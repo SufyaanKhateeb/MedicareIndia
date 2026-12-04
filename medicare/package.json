@@ -13,8 +13,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "tsx --test tests/*.test.ts",
-    "format": "prettier --write src server shared tests *.ts *.js *.json index.html",
-    "format:check": "prettier --check src server shared tests *.ts *.js *.json index.html",
+    "format": "prettier --write src server shared tests scripts/*.mjs *.ts *.js *.json index.html",
+    "format:check": "prettier --check src server shared tests scripts/*.mjs *.ts *.js *.json index.html",
     "test:routes": "tsx tests/routes.ts"
   },
   "dependencies": {

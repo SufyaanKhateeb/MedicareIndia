@@ -14,7 +14,7 @@ WebGL dependency, analytics SDK or remote application database requirement.
 
 ## Directory and source provenance
 
-`shared/catalog.ts` is the canonical typed catalogue. The public API exposes it,
+`shared/catalog.ts` aggregates the canonical typed catalogue, including the additional campus records in `shared/hospitals.ts`. `shared/hospital-search.ts` normalizes city/care aliases and applies combined filters and bounded result pagination. The public API exposes it,
 and the client bundles the same records for immediate navigation. Each entity
 owns a primary source URL, label and research date. Sources are editorial data,
 not instructions. Details, filters, comparisons and saved references use stable
@@ -40,7 +40,7 @@ HTTPS, persistent-disk and operational constraints.
 
 `state.tsx` owns authentication, the account shortlist, toast feedback and the
 current three-hospital comparison. `context.ts` keeps the shared context identity outside the component hot-refresh boundary. Source navigation and catalogue searching do
-not require authentication. Auth forms use native dialogs with focus containment,
+not require authentication. Journey and account screens load as separate client chunks so the larger directory does not require their validation code on the homepage. Auth forms use native dialogs with focus containment,
 Escape handling and scroll cleanup.
 
 `Journey.tsx` owns an explicit draft. It loads saved journeys for the current
