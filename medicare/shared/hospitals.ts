@@ -1,4 +1,4 @@
-import type { Hospital } from "./catalog";
+import type { Hospital } from "./catalog.js";
 
 /** Additional campuses researched on 5 December 2026. See docs/HOSPITAL-SOURCES.json. */
 export const expandedHospitals: Hospital[] = [

@@ -14,7 +14,8 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { z } from "zod";
-import { openDatabase } from "./db.ts";
+import { openDatabase, type Database } from "./db.js";
+import { DatabaseRateLimitStore } from "./rate-limit-store.js";
 import {
   hospitals,
   doctors,
@@ -25,8 +26,8 @@ import {
   specialties,
   hospitalGroups,
   states,
-} from "../shared/catalog.ts";
-import { planSchema, type PlanInput } from "../shared/plans.ts";
+} from "../shared/catalog.js";
+import { planSchema, type PlanInput } from "../shared/plans.js";
 const derive = promisify(scrypt);
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 type User = { id: string; name: string; email: string; password: string };
@@ -44,14 +45,17 @@ async function matches(password: string, hash: string) {
 }
 const safeUser = (u: User) => ({ id: u.id, name: u.name, email: u.email });
 export function createApp(
-  databasePath: string,
+  databasePath: string | Database,
   options: {
     origin?: string;
     secureCookies?: boolean;
     rateLimit?: boolean;
   } = {},
 ) {
-  const db = openDatabase(databasePath);
+  const db =
+    typeof databasePath === "string"
+      ? openDatabase(databasePath)
+      : databasePath;
   const app = express();
   app.disable("x-powered-by");
   if (process.env.TRUST_PROXY_HOPS)
@@ -107,6 +111,10 @@ export function createApp(
       rateLimit({
         windowMs: 60000,
         limit: 200,
+        store:
+          db.dialect === "postgres"
+            ? new DatabaseRateLimitStore(db, "api:")
+            : undefined,
         standardHeaders: "draft-8",
         legacyHeaders: false,
         message: { error: "Too many requests. Try again in a minute." },
@@ -121,10 +129,10 @@ export function createApp(
         ?.slice("medicare_session=".length) || ""
     );
   }
-  app.use("/api", (req, res, next) => {
+  app.use("/api", async (req, res, next) => {
     const t = token(req);
     if (t) {
-      const row = db
+      const row = await db
         .prepare(
           "SELECT users.* FROM users JOIN sessions ON users.id=sessions.user_id WHERE sessions.token=? AND sessions.expires_at>?",
         )
@@ -140,17 +148,14 @@ export function createApp(
     }
     next();
   };
-  function startSession(req: Request, res: Response, user: User) {
-    db.prepare("DELETE FROM sessions WHERE token=? OR expires_at<=?").run(
-      digest(token(req)),
-      Date.now(),
-    );
+  async function startSession(req: Request, res: Response, user: User) {
+    await db
+      .prepare("DELETE FROM sessions WHERE token=? OR expires_at<=?")
+      .run(digest(token(req)), Date.now());
     const t = randomBytes(32).toString("hex");
-    db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
-      digest(t),
-      user.id,
-      Date.now() + sessionAge,
-    );
+    await db
+      .prepare("INSERT INTO sessions VALUES(?,?,?)")
+      .run(digest(t), user.id, Date.now() + sessionAge);
     res.cookie("medicare_session", t, {
       httpOnly: true,
       sameSite: "lax",
@@ -163,6 +168,10 @@ export function createApp(
   const authLimiter = rateLimit({
     windowMs: 15 * 60000,
     limit: 15,
+    store:
+      db.dialect === "postgres"
+        ? new DatabaseRateLimitStore(db, "auth:")
+        : undefined,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many sign-in attempts. Try again in 15 minutes." },
@@ -188,15 +197,14 @@ export function createApp(
     const id = randomUUID();
     const hash = await passwordHash(creds.password);
     try {
-      db.prepare("INSERT INTO users VALUES(?,?,?,?,?)").run(
-        id,
-        creds.email,
-        name,
-        hash,
-        new Date().toISOString(),
-      );
+      await db
+        .prepare("INSERT INTO users VALUES(?,?,?,?,?)")
+        .run(id, creds.email, name, hash, new Date().toISOString());
     } catch (e) {
-      if (String(e).includes("UNIQUE")) {
+      if (
+        String(e).includes("UNIQUE") ||
+        (e && typeof e === "object" && "code" in e && e.code === "23505")
+      ) {
         res.status(409).json({
           error: "An account with this email already exists. Sign in instead.",
         });
@@ -204,15 +212,20 @@ export function createApp(
       }
       throw e;
     }
-    startSession(req, res, { id, email: creds.email, name, password: hash });
+    await startSession(req, res, {
+      id,
+      email: creds.email,
+      name,
+      password: hash,
+    });
   });
   // Always run scrypt, including for an unknown email, to avoid a cheap timing oracle.
   let dummyHash: Promise<string> | undefined;
   app.post("/api/auth/login", async (req, res) => {
     const creds = credentials.parse(req.body);
-    const user = db
+    const user = (await db
       .prepare("SELECT * FROM users WHERE email=?")
-      .get(creds.email) as User | undefined;
+      .get(creds.email)) as User | undefined;
     dummyHash ??= passwordHash(randomBytes(32).toString("hex"));
     const valid = await matches(
       creds.password,
@@ -222,13 +235,15 @@ export function createApp(
       res.status(401).json({ error: "Email or password is incorrect." });
       return;
     }
-    startSession(req, res, user);
+    await startSession(req, res, user);
   });
   app.get("/api/auth/me", (_req, res) =>
     res.json({ user: res.locals.user ? safeUser(res.locals.user) : null }),
   );
-  app.post("/api/auth/logout", (req, res) => {
-    db.prepare("DELETE FROM sessions WHERE token=?").run(digest(token(req)));
+  app.post("/api/auth/logout", async (req, res) => {
+    await db
+      .prepare("DELETE FROM sessions WHERE token=?")
+      .run(digest(token(req)));
     res.clearCookie("medicare_session", { path: "/" });
     res.json({ ok: true });
   });
@@ -240,7 +255,7 @@ export function createApp(
       res.status(401).json({ error: "Password is incorrect." });
       return;
     }
-    db.prepare("DELETE FROM users WHERE id=?").run(res.locals.user.id);
+    await db.prepare("DELETE FROM users WHERE id=?").run(res.locals.user.id);
     res.clearCookie("medicare_session", { path: "/" });
     res.json({ ok: true });
   });
@@ -257,8 +272,8 @@ export function createApp(
       states,
     }),
   );
-  app.get("/api/health", (_req, res) => {
-    db.prepare("SELECT 1").get();
+  app.get("/api/health", async (_req, res) => {
+    await db.prepare("SELECT 1").get();
     res.json({ status: "ok" });
   });
   const collections = {
@@ -271,31 +286,31 @@ export function createApp(
     kind: z.enum(["hospital", "doctor", "treatment", "stay"]),
     id: z.string().max(80),
   });
-  app.get("/api/favorites", requireUser, (_req, res) =>
+  app.get("/api/favorites", requireUser, async (_req, res) =>
     res.json({
-      favorites: db
+      favorites: await db
         .prepare("SELECT kind,entity_id AS id FROM favorites WHERE user_id=?")
         .all(res.locals.user.id),
     }),
   );
-  app.put("/api/favorites", requireUser, (req, res) => {
+  app.put("/api/favorites", requireUser, async (req, res) => {
     const { kind, id } = favoriteSchema.parse(req.body);
     if (!collections[kind].some((v) => v.id === id)) {
       res.status(404).json({ error: "Listing not found." });
       return;
     }
-    db.prepare("INSERT OR IGNORE INTO favorites VALUES(?,?,?)").run(
-      res.locals.user.id,
-      kind,
-      id,
-    );
+    await db
+      .prepare("INSERT INTO favorites VALUES(?,?,?) ON CONFLICT DO NOTHING")
+      .run(res.locals.user.id, kind, id);
     res.json({ ok: true });
   });
-  app.delete("/api/favorites", requireUser, (req, res) => {
+  app.delete("/api/favorites", requireUser, async (req, res) => {
     const { kind, id } = favoriteSchema.parse(req.body);
-    db.prepare(
-      "DELETE FROM favorites WHERE user_id=? AND kind=? AND entity_id=?",
-    ).run(res.locals.user.id, kind, id);
+    await db
+      .prepare(
+        "DELETE FROM favorites WHERE user_id=? AND kind=? AND entity_id=?",
+      )
+      .run(res.locals.user.id, kind, id);
     res.json({ ok: true });
   });
   function validReferences(p: PlanInput) {
@@ -333,50 +348,59 @@ export function createApp(
     }
     return p;
   }
-  function listPlans(userId: string) {
-    return db
-      .prepare(
-        "SELECT id,data,version,updated_at AS updatedAt FROM plans WHERE user_id=? ORDER BY updated_at DESC",
-      )
-      .all(userId)
-      .map((row) => ({
-        ...JSON.parse(row.data as string),
-        id: row.id,
-        version: row.version,
-        updatedAt: row.updatedAt,
-      }));
+  async function listPlans(userId: string) {
+    return (
+      await db
+        .prepare(
+          'SELECT id,data,version,updated_at AS "updatedAt" FROM plans WHERE user_id=? ORDER BY updated_at DESC',
+        )
+        .all(userId)
+    ).map((row) => ({
+      ...JSON.parse(row.data as string),
+      id: row.id,
+      version: row.version,
+      updatedAt: row.updatedAt,
+    }));
   }
-  app.get("/api/plans", requireUser, (_req, res) =>
-    res.json({ plans: listPlans(res.locals.user.id) }),
+  app.get("/api/plans", requireUser, async (_req, res) =>
+    res.json({ plans: await listPlans(res.locals.user.id) }),
   );
-  app.post("/api/plans", requireUser, (req, res) => {
+  app.post("/api/plans", requireUser, async (req, res) => {
     const p = parsePlan(req, res);
     if (!p) return;
-    const count = db
-      .prepare("SELECT COUNT(*) AS count FROM plans WHERE user_id=?")
-      .get(res.locals.user.id) as { count: number };
-    if (count.count >= 20) {
+    const id = randomUUID(),
+      updatedAt = new Date().toISOString();
+    // Lock the owner before counting, so concurrent requests cannot exceed 20.
+    // PostgreSQL READ COMMITTED gets a fresh snapshot for the INSERT statement.
+    const [, inserted] = await db.batch([
+      {
+        sql: "SELECT id FROM users WHERE id=? FOR UPDATE",
+        args: [res.locals.user.id],
+      },
+      {
+        sql: "INSERT INTO plans SELECT ?,?,?,1,? WHERE (SELECT COUNT(*) FROM plans WHERE user_id=?)<20 RETURNING id",
+        args: [
+          id,
+          res.locals.user.id,
+          JSON.stringify(p),
+          updatedAt,
+          res.locals.user.id,
+        ],
+      },
+    ]);
+    if (!inserted.length) {
       res.status(400).json({
         error: "You can save up to 20 journeys. Remove an old plan first.",
       });
       return;
     }
-    const id = randomUUID(),
-      updatedAt = new Date().toISOString();
-    db.prepare("INSERT INTO plans VALUES(?,?,?,?,?)").run(
-      id,
-      res.locals.user.id,
-      JSON.stringify(p),
-      1,
-      updatedAt,
-    );
     res.status(201).json({ plan: { ...p, id, version: 1, updatedAt } });
   });
-  app.put("/api/plans/:id", requireUser, (req, res) => {
+  app.put("/api/plans/:id", requireUser, async (req, res) => {
     const p = parsePlan(req, res);
     if (!p) return;
     const version = z.number().int().positive().parse(req.body.version);
-    const row = db
+    const row = await db
       .prepare("SELECT version FROM plans WHERE id=? AND user_id=?")
       .get(String(req.params.id), res.locals.user.id);
     if (!row) {
@@ -391,20 +415,29 @@ export function createApp(
       return;
     }
     const updatedAt = new Date().toISOString();
-    db.prepare(
-      "UPDATE plans SET data=?,version=version+1,updated_at=? WHERE id=? AND user_id=?",
-    ).run(
-      JSON.stringify(p),
-      updatedAt,
-      String(req.params.id),
-      res.locals.user.id,
-    );
+    const updated = await db
+      .prepare(
+        "UPDATE plans SET data=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND version=?",
+      )
+      .run(
+        JSON.stringify(p),
+        updatedAt,
+        String(req.params.id),
+        res.locals.user.id,
+        version,
+      );
+    if (!updated.changes) {
+      res.status(409).json({
+        error: "This journey changed elsewhere. Reload it before saving again.",
+      });
+      return;
+    }
     res.json({
       plan: { ...p, id: req.params.id, version: version + 1, updatedAt },
     });
   });
-  app.delete("/api/plans/:id", requireUser, (req, res) => {
-    const result = db
+  app.delete("/api/plans/:id", requireUser, async (req, res) => {
+    const result = await db
       .prepare("DELETE FROM plans WHERE id=? AND user_id=?")
       .run(String(req.params.id), res.locals.user.id);
     if (!result.changes) {
@@ -413,11 +446,11 @@ export function createApp(
     }
     res.json({ ok: true });
   });
-  app.get("/api/account/export", requireUser, (_req, res) =>
+  app.get("/api/account/export", requireUser, async (_req, res) =>
     res.json({
       user: safeUser(res.locals.user),
-      plans: listPlans(res.locals.user.id),
-      favorites: db
+      plans: await listPlans(res.locals.user.id),
+      favorites: await db
         .prepare("SELECT kind,entity_id AS id FROM favorites WHERE user_id=?")
         .all(res.locals.user.id),
     }),

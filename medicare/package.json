@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.13.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "tsx watch server/index.ts",
@@ -13,15 +13,21 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "tsx --test tests/*.test.ts",
-    "format": "prettier --write src server shared tests scripts/*.mjs *.ts *.js *.json index.html",
-    "format:check": "prettier --check src server shared tests scripts/*.mjs *.ts *.js *.json index.html",
-    "test:routes": "tsx tests/routes.ts"
+    "format": "prettier --write src server api shared tests scripts/*.mjs *.ts *.js *.json index.html",
+    "format:check": "prettier --check src server api shared tests scripts/*.mjs *.ts *.js *.json index.html",
+    "test:routes": "tsx tests/routes.ts",
+    "db:migrate": "tsx server/migrate.ts",
+    "test:postgres": "MEDICARE_POSTGRES_TEST=1 tsx --test tests/postgres.test.ts"
   },
   "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
+    "@vercel/functions": "^3.12.1",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
     "lucide-react": "^0.468.0",
+    "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.0",
@@ -32,6 +38,7 @@
     "@eslint/js": "^9.39.0",
     "@types/express": "^5.0.0",
     "@types/node": "^22.19.0",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",

@@ -418,11 +418,16 @@ test("accounts, sessions, private data and plan persistence", async (t) => {
           401,
         );
         assert.equal(
-          instance.db.prepare("SELECT COUNT(*) AS n FROM plans").get()?.n,
+          (await instance.db.prepare("SELECT COUNT(*) AS n FROM plans").get())
+            ?.n,
           0,
         );
         assert.equal(
-          instance.db.prepare("SELECT COUNT(*) AS n FROM favorites").get()?.n,
+          (
+            await instance.db
+              .prepare("SELECT COUNT(*) AS n FROM favorites")
+              .get()
+          )?.n,
           0,
         );
       },

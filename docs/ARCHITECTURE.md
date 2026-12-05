@@ -1,16 +1,15 @@
 # Application architecture
 
-## One origin, one application process
+## One origin, shared persistence
 
 The original CRA/Redux screens and retired Heroku API dependency were removed.
 React 19, React Router and strict TypeScript now power the interface. Express
 serves `/api` routes and owns the HTTP server. In development it mounts Vite as
-middleware, including HMR on the same HTTP server. In production it serves the
-built Vite assets. Production document requests validate known slugs and preserve
+middleware, including HMR on the same HTTP server. For a standalone server it serves the built Vite assets. On Vercel, the CDN serves assets and `api/index.ts` exports the same Express application as a Node function. Production document requests validate known slugs and preserve
 HTTP 404 for unknown routes and entities; the client renders the recovery page.
 
 Readable content and interactions use semantic HTML. There is no iframe, mock API,
-WebGL dependency, analytics SDK or remote application database requirement.
+WebGL dependency or analytics SDK. SQLite supports offline local development; Neon PostgreSQL provides shared cloud persistence.
 
 ## Directory and source provenance
 
@@ -22,10 +21,10 @@ entity IDs. Changes to IDs require migrating any persisted references first.
 
 ## Authentication and ownership
 
-`server/db.ts` creates the version-1 SQLite schema with `users`, `sessions`,
+`server/db.ts` defines the shared additive schema and local SQLite adapter; `server/postgres.ts` uses a bounded `pg` pool, and `server/migrate.ts` applies the schema over a direct PostgreSQL connection. The schema contains `users`, `sessions`,
 `favorites` and `plans` tables and their foreign keys/indexes. Secrets stay on the
 server. Passwords use salted scrypt hashes; random session values appear only in
-HttpOnly cookies while their SHA-256 hashes are stored in SQLite. Sessions expire
+HttpOnly cookies while their SHA-256 hashes are stored in the configured database. Sessions expire
 and are revoked by logout/account deletion. No public demo login is shipped.
 
 Every private query filters by the authenticated owner. Catalogue references,
@@ -76,7 +75,10 @@ appropriate privacy controls before they can be represented as available.
   representation. Never delete the live data directory to apply a migration.
 - Configure verified email delivery and expiring recovery tokens before adding
   email verification or password recovery UI.
-- Replace SQLite and the in-memory rate limiter with shared services before
-  deploying several application hosts.
+- Use PostgreSQL for multiple application instances; cloud rate limits already use atomic shared PostgreSQL counters. Keep preview credentials isolated from production.
 - Preserve provider confirmation boundaries when adding appointment or hotel
   integrations; do not replace an unavailable integration with a success toast.
+
+## Cloud concurrency
+
+Creating a plan locks its owner row before counting and inserting, so concurrent requests respect the 20-plan cap. Updates include the expected version in the SQL predicate. Session and shortlist state is shared across app instances. Vercel registers the pool with `attachDatabasePool`; standalone shutdown closes it. `npm run test:postgres` verifies the actual Neon adapter and HTTP flows across two instances.

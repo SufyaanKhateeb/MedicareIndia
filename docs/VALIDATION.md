@@ -109,3 +109,17 @@ appointment, hotel reservation, payment, visa application or transmission of
 medical records was performed. Catalogue completeness, licensure, clinical
 suitability, image reuse permissions and real-time provider availability are
 outside these software checks; see `DATA-SOURCES.md` and `DEPLOYMENT.md`.
+
+## Vercel and Neon release — 5 December 2026
+
+- `neon deploy` reconciled the supplied production branch with the PostgreSQL-only policy and pulled the five branch variables. No additional Neon services were enabled.
+- Tested additive SQL on isolated `codex-vercel-validation` first. `npm run test:postgres`: **1 passed, 0 failed**, exercising real HTTP requests against two separate app instances and the actual Neon database: duplicate registration, login/session sharing, owner isolation, idempotent shortlists, conflicting writes, 20-journey cap under 21 parallel creates, shared counters, restart persistence, export, logout and cascading deletion. Returned to `production` before the production migration and environment upload.
+- `npm test`: **15 passed, 0 failed, 1 skipped**. The skipped test is the explicitly opt-in Neon suite above. Includes a plain compiled Node ESM import check for the Vercel entry point.
+- Formatting, ESLint, strict TypeScript, production Vite build and production dependency audit passed. Audit: **0 vulnerabilities**. Build: **1700 modules transformed; built successfully**. Upstream Zod comments produce harmless Rollup annotation notices; Node 22 emits its experimental SQLite notice.
+- Started the production build locally with Neon and checked **104 application routes, 4 missing routes, protected APIs, health, CSP and built assets**.
+- Initial Vercel builds succeeded but actual HTTP tests exposed ESM import-extension failures and then a document path resolved from Vercel's working directory. Corrected runtime imports to `.js`, resolved the document from the function module, added the compiled-entry regression test and redeployed. Build success alone was not counted as a working deployment.
+- Public HTTPS checks at `https://medicare-india.vercel.app`: **104 application routes, 4 missing routes, protected APIs, health, CSP and built assets passed**.
+- Public API verification used a synthetic account. Registration returned Secure/HttpOnly cookies; journey and shortlist saves passed. The same session, journey and shortlist survived a subsequent Vercel deployment. Export, logout, session revocation, sign-in and account deletion passed. Synthetic account and owned data removed.
+- Browser checked the public Bengaluru filter, hospital profile, preselected hospital and destination in the lazy-loaded planner, and sign-in dialog. Homepage rendered with the corrected map. No browser warnings or errors observed in those flows. README includes actual homepage and directory captures.
+
+The earlier responsive and accessibility checks remain applicable to the unchanged interface. This release did not repeat every viewport and assistive-technology combination. Email delivery/recovery, provider booking, payment and clinical upload integrations remain absent. Existing local SQLite files were preserved; their accounts were not automatically copied to Neon.

@@ -1,4 +1,4 @@
-import { expandedHospitals } from "./hospitals";
+import { expandedHospitals } from "./hospitals.js";
 /** Curated public directory. These are research records, not provider partnerships. */
 export interface Source {
   url: string;

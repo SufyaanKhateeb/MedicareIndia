@@ -1,4 +1,4 @@
-import type { Hospital } from "./catalog";
+import type { Hospital } from "./catalog.js";
 const aliases: Record<string, string> = {
   bangalore: "bengaluru",
   gurgaon: "gurugram",
