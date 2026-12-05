@@ -123,3 +123,5 @@ outside these software checks; see `DATA-SOURCES.md` and `DEPLOYMENT.md`.
 - Browser checked the public Bengaluru filter, hospital profile, preselected hospital and destination in the lazy-loaded planner, and sign-in dialog. Homepage rendered with the corrected map. No browser warnings or errors observed in those flows. README includes actual homepage and directory captures.
 
 The earlier responsive and accessibility checks remain applicable to the unchanged interface. This release did not repeat every viewport and assistive-technology combination. Email delivery/recovery, provider booking, payment and clinical upload integrations remain absent. Existing local SQLite files were preserved; their accounts were not automatically copied to Neon.
+
+The completed application and README are published on GitHub `main` through [PR #1](https://github.com/SufyaanKhateeb/MedicareIndia/pull/1). The [default-branch checks](https://github.com/SufyaanKhateeb/MedicareIndia/actions/runs/47508357055) passed. Vercel is connected to this repository with Git deployment events enabled; the checked-in branch policy permits automatic releases from `main` only.
