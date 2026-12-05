@@ -1,0 +1,8 @@
+.git
+.github
+docs
+medicare/node_modules
+medicare/dist
+medicare/data
+medicare/.env*
+medicare/.neon
