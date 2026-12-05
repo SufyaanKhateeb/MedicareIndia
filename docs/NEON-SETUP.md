@@ -28,3 +28,5 @@ See [deployment operations](DEPLOYMENT.md) and [validation results](VALIDATION.m
 Created Vercel project `medicare-india` using the existing authenticated CLI and configured the `medicare` root, Node 22, Vite build and static/function routing. Uploaded only the pooled production `DATABASE_URL` and exact `APP_ORIGIN` as server environment values. Production is publicly accessible while previews stay protected. Added source-upload exclusions for environment files, local databases and Neon context. The public release passed route/API/browser checks, including persistence across redeployment.
 
 Rewrote README with actual screenshots, features, catalogue coverage, stack, setup, source limitations and the creator's portfolio link. Added live app link, updated GitHub About description/website/topics, and aligned architecture, deployment and validation documentation with the cloud deployment.
+
+Connected the Vercel project to the GitHub repository. Automatic deployment is enabled for `main` only; other branch deployments are disabled until preview databases are configured.

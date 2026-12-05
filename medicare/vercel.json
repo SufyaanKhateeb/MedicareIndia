@@ -29,5 +29,11 @@
       "src": "/(.*)",
       "dest": "/api/index"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  }
 }

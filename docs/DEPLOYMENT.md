@@ -15,7 +15,7 @@ Vercel project settings:
 | Build | `npm run build` |
 | Output | `dist` |
 
-`medicare/vercel.json` routes existing assets through the CDN and other requests to `api/index.ts`. The Express document fallback validates paths and preserves HTTP 404 for unknown pages and entities. Static and dynamic documents receive security headers. Public API responses are not cached. Production is public; preview deployments remain protected.
+`medicare/vercel.json` routes existing assets through the CDN and other requests to `api/index.ts`. The Express document fallback validates paths and preserves HTTP 404 for unknown pages and entities. Static and dynamic documents receive security headers. Public API responses are not cached. Production is public; preview deployments remain protected. The GitHub connection deploys `main` automatically. Other branches are disabled in `git.deploymentEnabled` until a separate preview database is configured.
 
 ### Database setup
 
